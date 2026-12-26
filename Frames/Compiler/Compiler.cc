@@ -224,11 +224,13 @@ ParseFileImpl(const char * inFilename, bool inRethrow)
 
 	CStdioInputStream stream(fd, inFilename);
 	CCompiler compiler(&stream, true);
+	volatile bool isEvaluating = false;	// read in the exception handlers
 
 	newton_try
 	{
 		while (!feof(fd))
 		{
+			isEvaluating = false;
 			codeBlock = compiler.compile();
 
 			if (NOTNIL(GetGlobalVar(MakeSymbol("showCodeBlocks"))))
@@ -239,7 +241,9 @@ ParseFileImpl(const char * inFilename, bool inRethrow)
 			//	Disassemble(codeBlock);		// not original
 			}
 
+			isEvaluating = true;
 			result = NOTNIL(codeBlock) ? InterpretBlock(codeBlock, RA(NILREF)) : NILREF;
+			isEvaluating = false;
 
 			if (NOTNIL(GetGlobalVar(MakeSymbol("showLoadResults"))))
 			{
@@ -256,7 +260,14 @@ ParseFileImpl(const char * inFilename, bool inRethrow)
 		&&  ISNIL(GetFrameSlot(data, SYMA(filename))))
 		{
 			SetFrameSlot(data, SYMA(filename), MakeStringFromCString(stream.fileName()));
-			SetFrameSlot(data, SYMA(lineNumber), MAKEINT(compiler.lineNo()));
+			if (isEvaluating) {
+				// compiled code doesn't record source lines: the best we can say is which
+				// statement was running, by the line it starts on
+				SetFrameSlot(data, SYMA(lineNumber), MAKEINT(compiler.stmtLineNo()));
+				SetFrameSlot(data, MakeSymbol("lineIsStatementStart"), TRUEREF);
+			} else {
+				SetFrameSlot(data, SYMA(lineNumber), MAKEINT(compiler.errorLineNo()));
+			}
 		}
 		if (inRethrow) {
 			fclose(fd);
@@ -381,7 +392,7 @@ CCompiler::CCompiler(CInputStream * inStream, bool inByExpressions)
 		}
 	}
 	// prime the input stream
-	lineNumber = 1; colmNumber = 0;
+	lineNumber = 1; colmNumber = 0; theChar = 0; stmtLineNumber = 0;
 	consumeChar();
 }
 
@@ -424,6 +435,7 @@ CCompiler::compile(void)
 
 	func = NULL;
 	funcDepthPtr = NULL;
+	stmtLineNumber = 0;
 
 	// build the AST…
 	int		err = parser();	// returns “there is an error” rather than a NewtonErr code
@@ -1373,6 +1385,8 @@ int
 CCompiler::getToken(void)
 {
 	int token = consumeToken();
+	if (stmtLineNumber == 0)
+		stmtLineNumber = theToken.location.lineNumber;	// first token of the statement
 	if (token == ';')
 	{
 		token = peekToken();
@@ -3081,17 +3095,27 @@ CCompiler::emitVarIncr(RefArg inName)
 	Return:	--
 ------------------------------------------------------------------------------*/
 
+/* The line to report: where the token in question starts. By the time we know
+	something is wrong the lexer may already have read on to the next line. */
+
+ArrayIndex
+CCompiler::errorLineNo(void) const
+{
+	return theToken.location.lineNumber > 0 ? theToken.location.lineNumber : lineNumber;
+}
+
+
 void
 CCompiler::warning(const char * inMsg)
 {
-	REPprintf("File “%s”; Line %d ### Warning: %s\n", stream->fileName(), lineNumber, inMsg);
+	REPprintf("File “%s”; Line %d ### Warning: %s\n", stream->fileName(), errorLineNo(), inMsg);
 }
 
 
 void
 CCompiler::error(const char * inMsg)
 {
-	REPprintf("Line %d ### Error: %s\n", lineNumber, inMsg);
+	REPprintf("Line %d ### Error: %s\n", errorLineNo(), inMsg);
 }
 
 
@@ -3159,7 +3183,7 @@ CCompiler::error(NewtonErr inErr)
 
 	SetFrameSlot(fr, SYMA(errorCode), MAKEINT(inErr));
 	SetFrameSlot(fr, SYMA(filename), MakeStringFromCString(stream->fileName()));
-	SetFrameSlot(fr, SYMA(lineNumber), MAKEINT(lineNumber));
+	SetFrameSlot(fr, SYMA(lineNumber), MAKEINT(errorLineNo()));
 
 	ThrowRefException(exCompilerData, fr);
 }
@@ -3180,7 +3204,7 @@ CCompiler::errorWithValue(NewtonErr inErr, RefArg inVal)
 	SetFrameSlot(fr, SYMA(errorCode), MAKEINT(inErr));
 	SetFrameSlot(fr, SYMA(value), inVal);
 	SetFrameSlot(fr, SYMA(filename), MakeStringFromCString(stream->fileName()));
-	SetFrameSlot(fr, SYMA(lineNumber), MAKEINT(lineNumber));
+	SetFrameSlot(fr, SYMA(lineNumber), MAKEINT(errorLineNo()));
 
 	ThrowRefException(exCompilerData, fr);
 }

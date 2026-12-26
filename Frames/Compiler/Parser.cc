@@ -190,7 +190,7 @@ CCompiler::parse(void)
 {
 	// prime the input stream
 	// remember the last n lines for error reporting?
-	lineNumber = 1; colmNumber = 0;
+	lineNumber = 1; colmNumber = 0; theChar = 0; stmtLineNumber = 0;
 	consumeChar();
 	consumeToken();
 

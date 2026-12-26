@@ -49,6 +49,8 @@ public:
 	ExprAST *	parse(void);	// FOR DEBUG
 
 	ArrayIndex	lineNo(void) const;
+	ArrayIndex	stmtLineNo(void) const;
+	ArrayIndex	errorLineNo(void) const;
 	void			error(NewtonErr inErr);
 	void			errorWithValue(NewtonErr inErr, RefArg inValue);
 
@@ -150,6 +152,7 @@ private:
 	CFunctionState *	func;				// +00
 	ArrayIndex	lineNumber;				// +04
 	ArrayIndex	colmNumber;
+	ArrayIndex	stmtLineNumber;		//			line on which the statement being compiled starts
 	CInputStream *		stream;			// +08
 	UniChar		theChar;					//			lexer input -- char last read from the stream
 	Token			theToken;				//			lexer output -- transitioning from the yylval global
@@ -276,6 +279,7 @@ inline	ArrayIndex	CCompiler::emitPlaceholder(void)			{ return func->emitPlacehol
 inline	void			CCompiler::emit(Opcode a, int b)			{ func->emit(a,b); }
 inline	void			CCompiler::backpatch(ArrayIndex inPC, Opcode a, int b)	{ func->backpatch(inPC, a, b); }
 inline	ArrayIndex	CCompiler::lineNo(void) const				{ return lineNumber; }
+inline	ArrayIndex	CCompiler::stmtLineNo(void) const		{ return stmtLineNumber; }
 
 
 #endif	/* __COMPILER_H */
