@@ -188,8 +188,32 @@ ParseString(RefArg inStr)
 	Return:	result of final codeblock execution
 ------------------------------------------------------------------------------*/
 
+static Ref ParseFileImpl(const char * inFilename, bool inRethrow);
+
 Ref
 ParseFile(const char * inFilename)
+{
+	return ParseFileImpl(inFilename, false);
+}
+
+
+/*------------------------------------------------------------------------------
+	Compile a file and interpret it, as ParseFile, but rethrow any exception
+	(annotated with filename and line number) so callers such as a package
+	build can fail on errors.
+	Args:		inFilename		path of file containing NewtonScript
+	Return:	result of final codeblock execution
+------------------------------------------------------------------------------*/
+
+Ref
+ParseFileOrThrow(const char * inFilename)
+{
+	return ParseFileImpl(inFilename, true);
+}
+
+
+static Ref
+ParseFileImpl(const char * inFilename, bool inRethrow)
 {
 	RefVar result;
 	RefVar codeBlock;
@@ -234,10 +258,18 @@ ParseFile(const char * inFilename)
 			SetFrameSlot(data, SYMA(filename), MakeStringFromCString(stream.fileName()));
 			SetFrameSlot(data, SYMA(lineNumber), MAKEINT(compiler.lineNo()));
 		}
+		if (inRethrow) {
+			fclose(fd);
+			rethrow;
+		}
 		gREPout->exceptionNotify(CurrentException());
 	}
 	newton_catch_all
 	{
+		if (inRethrow) {
+			fclose(fd);
+			rethrow;
+		}
 		gREPout->exceptionNotify(CurrentException());
 	}
 	end_try;
@@ -1520,7 +1552,10 @@ void	WalkNodes(RefArg inGraph, CCompiler * inContext, Trampoline inWalker, bool 
 			break;
 
 		case TOKENBuildArray:
-			for (i = 1, count = Length(p1); i < count; i += 2)
+			// every element is an expression node (cf walkForCode); stepping by 2 from 1 -- as for
+			// TOKENlocal’s [sym, value, ...] pairs -- skipped even-indexed elements, so a func
+			// literal at an even index never got its CFunctionState and crashed code generation
+			for (i = 0, count = Length(p1); i < count; ++i)
 				WalkNodes(GetArraySlot(p1, i), inContext, inWalker, inPostProcessing);
 			break;
 

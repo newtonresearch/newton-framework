@@ -2716,7 +2716,12 @@ CInterpreter::callCodeBlock(RefArg func, ArrayIndex numArgs, unsigned huh)
 		argSlot[kArgFrameArgIndex + i] = *--sp;
 
 	// set up stack info
-	int stackFrameIndex = STACKINDEX(dataStack);
+	// The frame must sit below the args (and the 2 call slots) exactly as for callPlainCodeBlock:
+	// the return opcode unwinds to stackFrame + 3, so using the current top here left the
+	// args plus intermediate values on the caller’s stack, corrupting its operands
+	// (eg [vVisible, vfPen(7)] => [256, 1792] using the NTK platform file’s 1.x CodeBlocks).
+	// The args have been copied into the arg frame, so their stack slots are free.
+	int stackFrameIndex = STACKINDEX(dataStack) - numArgs - 2;
 	vm->stackFrame = MAKEINT((stackFrameIndex << kStackFrameFlagBits) | ((huh & 0x02) ? 0x02 : kStackFrameNoLocals));
 
 	// set up vm
