@@ -1588,7 +1588,7 @@ NewtonErr
 CROMDomainManager1K::decompressAndMap(VAddr inAddr, PackageChunk * inChunk)
 {
 	NewtonErr	err = noErr;
-	ArrayIndex	pageIndex;
+	ArrayIndex	pageIndex = (ArrayIndex)-1;	// getSubPage() is a stub and doesn’t set it
 	ArrayIndex	subPageIndex = (inAddr / kSubPageSize) & 0x03;
 	
 	if ((err = getSubPage(inAddr, &pageIndex, inChunk)) != noErr)
@@ -1596,7 +1596,7 @@ CROMDomainManager1K::decompressAndMap(VAddr inAddr, PackageChunk * inChunk)
 
 	if (pageIndex != -1)	// original says 0xFF
 	{
-		if ((err = remember(inAddr, makePermissions(pageIndex, subPageIndex, true), fPageTable[pageIndex].fId, true)) == noErr);
+		if ((err = remember(inAddr, makePermissions(pageIndex, subPageIndex, true), fPageTable[pageIndex].fId, true)) == noErr)
 		{
 			VAddr errAddr = NULL;
 			newton_try
