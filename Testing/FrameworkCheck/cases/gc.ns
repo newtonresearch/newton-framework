@@ -1,0 +1,7 @@
+DefGlobalVar('results, []);
+DefGlobalFn('T, func(label, f) begin
+	local r := try call f with () onexception |evt.ex| do {exception: CurrentException().name, error: CurrentException().error, msg: CurrentException().message};
+	AddArraySlot(results, [label, r]);
+end);
+T("gc", func() begin local keep := []; for i := 1 to 20000 do begin local x := Array(10,i); if i mod 4000 = 0 then AddArraySlot(keep,x[3]); end; GC(); keep end);
+results

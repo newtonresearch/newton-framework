@@ -91,7 +91,14 @@ struct StackState
 };
 
 
-typedef Ref (*CFunction)(RefArg,...);
+typedef Ref (*CFunction)(RefArg,...);		// generic pointer; cast to one of these to call it
+typedef Ref (*CFunction0)(RefArg);
+typedef Ref (*CFunction1)(RefArg, RefArg);
+typedef Ref (*CFunction2)(RefArg, RefArg, RefArg);
+typedef Ref (*CFunction3)(RefArg, RefArg, RefArg, RefArg);
+typedef Ref (*CFunction4)(RefArg, RefArg, RefArg, RefArg, RefArg);
+typedef Ref (*CFunction5)(RefArg, RefArg, RefArg, RefArg, RefArg, RefArg);
+typedef Ref (*CFunction6)(RefArg, RefArg, RefArg, RefArg, RefArg, RefArg, RefArg);
 
 typedef int FramesProfilingKind;
 typedef void (*TraceFunction)(RefArg, RefArg, int, int, FramesProfilingKind, void*);

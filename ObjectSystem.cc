@@ -67,7 +67,13 @@ extern Ref			InitDarkStar(RefArg inRcvr, RefArg inOptions);
 
 extern "C" {
 void	NSLog(CFStringRef format, ...);
+#if defined(forFramework)
+// Runs when the framework is loaded. This used to be done with the linker's -init option
+// (INIT_ROUTINE in Xcode), but Apple's current linker silently ignores that.
+void  InitObjectSystem(void) __attribute__((constructor));
+#else
 void  InitObjectSystem(void);
+#endif
 }
 
 		 void			MakeROMResources(void);

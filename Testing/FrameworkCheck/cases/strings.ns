@@ -1,0 +1,7 @@
+DefGlobalVar('results, []);
+DefGlobalFn('T, func(label, f) begin
+	local r := try call f with () onexception |evt.ex| do {exception: CurrentException().name, error: CurrentException().error, msg: CurrentException().message};
+	AddArraySlot(results, [label, r]);
+end);
+T("strings", func() [StrLen("hello"), SubStr("hello world",6,5), StrPos("hello world","wor",0), Upcase(Clone("abc")), StrCompare("a","b"), StrEqual("ab","AB"), NumberStr(3.25), NumberStr(-17), StringToNumber("2.5"), BeginsWith("hello","he"), EndsWith("hello","lo"), TrimString(Clone("  x  ")), "a" && "b" & 3, ParamStr("^0 and ^1",["x","y"]), Chr(65), Ord($A)]);
+results

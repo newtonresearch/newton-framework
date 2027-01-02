@@ -3,9 +3,11 @@
 <plist version="1.0">
 <dict>
 	<key>BuildMachineOSBuild</key>
-	<string>16E195</string>
+	<string>26B131</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>English</string>
+	<key>CFBundleExecutable</key>
+	<string>NTK</string>
 	<key>CFBundleIdentifier</key>
 	<string>org.newton.objects</string>
 	<key>CFBundleInfoDictionaryVersion</key>
@@ -27,16 +29,20 @@
 	<key>DTCompiler</key>
 	<string>com.apple.compilers.llvm.clang.1_0</string>
 	<key>DTPlatformBuild</key>
-	<string>8E2002</string>
+	<string>26C57</string>
+	<key>DTPlatformName</key>
+	<string>macosx</string>
 	<key>DTPlatformVersion</key>
-	<string>GM</string>
+	<string>27.3</string>
 	<key>DTSDKBuild</key>
-	<string>16E185</string>
+	<string>26C57</string>
 	<key>DTSDKName</key>
-	<string>macosx10.12</string>
+	<string>macosx27.3</string>
 	<key>DTXcode</key>
-	<string>0832</string>
+	<string>2730</string>
 	<key>DTXcodeBuild</key>
-	<string>8E2002</string>
+	<string>27C47</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>14.0</string>
 </dict>
 </plist>

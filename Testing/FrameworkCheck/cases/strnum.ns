@@ -1,0 +1,7 @@
+DefGlobalVar('results, []);
+DefGlobalFn('T, func(label, f) begin
+	local r := try call f with () onexception |evt.ex| do {exception: CurrentException().name, error: CurrentException().error, msg: CurrentException().message};
+	AddArraySlot(results, [label, r]);
+end);
+T("strnum", func() [SPrintObject(-123456.789), SPrintObject({a:[1,$x,"s",'sym,nil,true,2.5]}), StrHexDump(StuffHex("0011AAFF",'x),0)]);
+results

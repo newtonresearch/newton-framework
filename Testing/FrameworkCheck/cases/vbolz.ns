@@ -1,0 +1,7 @@
+DefGlobalVar('results, []);
+DefGlobalFn('T, func(label, f) begin
+	local r := try call f with () onexception |evt.ex| do {exception: CurrentException().name, error: CurrentException().error, msg: CurrentException().message};
+	AddArraySlot(results, [label, r]);
+end);
+T("vbolz", func() begin local s := GetStores()[0]; local b := s:NewCompressedVBO('samples, 20000, "CLZStoreCompander", nil); for i := 0 to 19999 by 50 do StuffByte(b,i,i mod 100); [Length(b), ExtractByte(b,150), ExtractByte(b,19950)] end);
+results

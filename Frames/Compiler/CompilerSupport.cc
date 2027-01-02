@@ -415,8 +415,14 @@ CFunctionState::variableIndex(RefArg inTag)
 	//	NOS 1
 		return FrameSlotPosition(fArgFrame, inTag);
 	else
+	{
 	//	NOS 2
-		return RINT(GetFrameSlot(fVarLocs, inTag));
+		// a variable that an inner function closes over is marked 'closed rather than
+		// given a stack index: it lives in the arg frame, so report it not found and
+		// callers emit find-var by name instead
+		Ref loc = GetFrameSlot(fVarLocs, inTag);
+		return ISINT(loc) ? RINT(loc) : kIndexNotFound;
+	}
 }
 
 

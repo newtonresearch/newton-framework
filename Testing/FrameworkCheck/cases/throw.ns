@@ -1,0 +1,7 @@
+DefGlobalVar('results, []);
+DefGlobalFn('T, func(label, f) begin
+	local r := try call f with () onexception |evt.ex| do {exception: CurrentException().name, error: CurrentException().error, msg: CurrentException().message};
+	AddArraySlot(results, [label, r]);
+end);
+T("throw", func() begin local cnt := 0; for i := 1 to 50 do try begin cnt := cnt + 1; Throw('|evt.ex.foo|, i) end onexception |evt.ex.foo| do cnt := cnt + 100; cnt end);
+results

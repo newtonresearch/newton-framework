@@ -2092,7 +2092,7 @@ CLASSINFO_BEGIN
 "		.long		__ZN20PStringOutTranslator12consumeFrameERK6RefVarii - 4b	\n"
 "		.long		__ZN20PStringOutTranslator6promptEi - 4b	\n"
 "		.long		__ZN20PStringOutTranslator5printEPKcz - 4b	\n"
-"		.long		__ZN20PStringOutTranslator6vprintEPKcP13__va_list_tag - 4b	\n"
+"		.long		__ZN20PStringOutTranslator6vprintEPKc" MANGLED_VA_LIST " - 4b	\n"
 "		.long		__ZN20PStringOutTranslator4putcEi - 4b	\n"
 "		.long		__ZN20PStringOutTranslator5flushEv - 4b	\n"
 "		.long		__ZN20PStringOutTranslator14enterBreakLoopEi - 4b	\n"

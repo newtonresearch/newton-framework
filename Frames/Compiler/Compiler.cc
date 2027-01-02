@@ -188,8 +188,32 @@ ParseString(RefArg inStr)
 	Return:	result of final codeblock execution
 ------------------------------------------------------------------------------*/
 
+static Ref ParseFileImpl(const char * inFilename, bool inRethrow);
+
 Ref
 ParseFile(const char * inFilename)
+{
+	return ParseFileImpl(inFilename, false);
+}
+
+
+/*------------------------------------------------------------------------------
+	Compile a file and interpret it, as ParseFile, but rethrow any exception
+	(annotated with filename and line number) so callers such as a package
+	build can fail on errors.
+	Args:		inFilename		path of file containing NewtonScript
+	Return:	result of final codeblock execution
+------------------------------------------------------------------------------*/
+
+Ref
+ParseFileOrThrow(const char * inFilename)
+{
+	return ParseFileImpl(inFilename, true);
+}
+
+
+static Ref
+ParseFileImpl(const char * inFilename, bool inRethrow)
 {
 	RefVar result;
 	RefVar codeBlock;
@@ -200,11 +224,13 @@ ParseFile(const char * inFilename)
 
 	CStdioInputStream stream(fd, inFilename);
 	CCompiler compiler(&stream, true);
+	volatile bool isEvaluating = false;	// read in the exception handlers
 
 	newton_try
 	{
 		while (!feof(fd))
 		{
+			isEvaluating = false;
 			codeBlock = compiler.compile();
 
 			if (NOTNIL(GetGlobalVar(MakeSymbol("showCodeBlocks"))))
@@ -215,7 +241,9 @@ ParseFile(const char * inFilename)
 			//	Disassemble(codeBlock);		// not original
 			}
 
+			isEvaluating = true;
 			result = NOTNIL(codeBlock) ? InterpretBlock(codeBlock, RA(NILREF)) : NILREF;
+			isEvaluating = false;
 
 			if (NOTNIL(GetGlobalVar(MakeSymbol("showLoadResults"))))
 			{
@@ -232,12 +260,27 @@ ParseFile(const char * inFilename)
 		&&  ISNIL(GetFrameSlot(data, SYMA(filename))))
 		{
 			SetFrameSlot(data, SYMA(filename), MakeStringFromCString(stream.fileName()));
-			SetFrameSlot(data, SYMA(lineNumber), MAKEINT(compiler.lineNo()));
+			if (isEvaluating) {
+				// compiled code doesn't record source lines: the best we can say is which
+				// statement was running, by the line it starts on
+				SetFrameSlot(data, SYMA(lineNumber), MAKEINT(compiler.stmtLineNo()));
+				SetFrameSlot(data, MakeSymbol("lineIsStatementStart"), TRUEREF);
+			} else {
+				SetFrameSlot(data, SYMA(lineNumber), MAKEINT(compiler.errorLineNo()));
+			}
+		}
+		if (inRethrow) {
+			fclose(fd);
+			rethrow;
 		}
 		gREPout->exceptionNotify(CurrentException());
 	}
 	newton_catch_all
 	{
+		if (inRethrow) {
+			fclose(fd);
+			rethrow;
+		}
 		gREPout->exceptionNotify(CurrentException());
 	}
 	end_try;
@@ -349,7 +392,7 @@ CCompiler::CCompiler(CInputStream * inStream, bool inByExpressions)
 		}
 	}
 	// prime the input stream
-	lineNumber = 1; colmNumber = 0;
+	lineNumber = 1; colmNumber = 0; theChar = 0; stmtLineNumber = 0;
 	consumeChar();
 }
 
@@ -392,6 +435,7 @@ CCompiler::compile(void)
 
 	func = NULL;
 	funcDepthPtr = NULL;
+	stmtLineNumber = 0;
 
 	// build the AST…
 	int		err = parser();	// returns “there is an error” rather than a NewtonErr code
@@ -1341,6 +1385,8 @@ int
 CCompiler::getToken(void)
 {
 	int token = consumeToken();
+	if (stmtLineNumber == 0)
+		stmtLineNumber = theToken.location.lineNumber;	// first token of the statement
 	if (token == ';')
 	{
 		token = peekToken();
@@ -1520,7 +1566,10 @@ void	WalkNodes(RefArg inGraph, CCompiler * inContext, Trampoline inWalker, bool 
 			break;
 
 		case TOKENBuildArray:
-			for (i = 1, count = Length(p1); i < count; i += 2)
+			// every element is an expression node (cf walkForCode); stepping by 2 from 1 -- as for
+			// TOKENlocal’s [sym, value, ...] pairs -- skipped even-indexed elements, so a func
+			// literal at an even index never got its CFunctionState and crashed code generation
+			for (i = 0, count = Length(p1); i < count; ++i)
 				WalkNodes(GetArraySlot(p1, i), inContext, inWalker, inPostProcessing);
 			break;
 
@@ -3046,17 +3095,27 @@ CCompiler::emitVarIncr(RefArg inName)
 	Return:	--
 ------------------------------------------------------------------------------*/
 
+/* The line to report: where the token in question starts. By the time we know
+	something is wrong the lexer may already have read on to the next line. */
+
+ArrayIndex
+CCompiler::errorLineNo(void) const
+{
+	return theToken.location.lineNumber > 0 ? theToken.location.lineNumber : lineNumber;
+}
+
+
 void
 CCompiler::warning(const char * inMsg)
 {
-	REPprintf("File “%s”; Line %d ### Warning: %s\n", stream->fileName(), lineNumber, inMsg);
+	REPprintf("File “%s”; Line %d ### Warning: %s\n", stream->fileName(), errorLineNo(), inMsg);
 }
 
 
 void
 CCompiler::error(const char * inMsg)
 {
-	REPprintf("Line %d ### Error: %s\n", lineNumber, inMsg);
+	REPprintf("Line %d ### Error: %s\n", errorLineNo(), inMsg);
 }
 
 
@@ -3124,7 +3183,7 @@ CCompiler::error(NewtonErr inErr)
 
 	SetFrameSlot(fr, SYMA(errorCode), MAKEINT(inErr));
 	SetFrameSlot(fr, SYMA(filename), MakeStringFromCString(stream->fileName()));
-	SetFrameSlot(fr, SYMA(lineNumber), MAKEINT(lineNumber));
+	SetFrameSlot(fr, SYMA(lineNumber), MAKEINT(errorLineNo()));
 
 	ThrowRefException(exCompilerData, fr);
 }
@@ -3145,7 +3204,7 @@ CCompiler::errorWithValue(NewtonErr inErr, RefArg inVal)
 	SetFrameSlot(fr, SYMA(errorCode), MAKEINT(inErr));
 	SetFrameSlot(fr, SYMA(value), inVal);
 	SetFrameSlot(fr, SYMA(filename), MakeStringFromCString(stream->fileName()));
-	SetFrameSlot(fr, SYMA(lineNumber), MAKEINT(lineNumber));
+	SetFrameSlot(fr, SYMA(lineNumber), MAKEINT(errorLineNo()));
 
 	ThrowRefException(exCompilerData, fr);
 }

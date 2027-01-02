@@ -1,0 +1,7 @@
+DefGlobalVar('results, []);
+DefGlobalFn('T, func(label, f) begin
+	local r := try call f with () onexception |evt.ex| do {exception: CurrentException().name, error: CurrentException().error, msg: CurrentException().message};
+	AddArraySlot(results, [label, r]);
+end);
+T("sortpath", func() begin local a := [{n:"b",v:2},{n:"a",v:1},{n:"c",v:3}]; Sort(a,'|str<|,'n); a end);
+results

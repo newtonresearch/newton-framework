@@ -1,0 +1,7 @@
+DefGlobalVar('results, []);
+DefGlobalFn('T, func(label, f) begin
+	local r := try call f with () onexception |evt.ex| do {exception: CurrentException().name, error: CurrentException().error, msg: CurrentException().message};
+	AddArraySlot(results, [label, r]);
+end);
+T("vbo", func() begin local s := GetStores()[0]; local b := s:NewVBO('samples, 20000); StuffByte(b,19999,77); StuffLong(b,8000,123456); [Length(b), ExtractByte(b,19999), ExtractLong(b,8000)] end);
+results

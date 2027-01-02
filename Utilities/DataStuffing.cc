@@ -53,6 +53,41 @@ BoundsWriteCheck(RefArg inObj, ArrayIndex inOffset, ArrayIndex inLength)
 }
 
 
+/* Binary objects hold big-endian data, as on the Newton (and as the rest of the
+	framework assumes, eg CPixelObj byte-swaps bitmap headers on little-endian
+	hosts): words and longs are read and written big-endian whatever the host. */
+
+static inline int16_t
+GetBigWord(const char * p)
+{
+	const unsigned char * u = (const unsigned char *)p;
+	return (int16_t)((u[0] << 8) | u[1]);
+}
+
+static inline uint32_t
+GetBigLong(const char * p)
+{
+	const unsigned char * u = (const unsigned char *)p;
+	return ((uint32_t)u[0] << 24) | ((uint32_t)u[1] << 16) | ((uint32_t)u[2] << 8) | u[3];
+}
+
+static inline void
+PutBigWord(char * p, uint16_t v)
+{
+	p[0] = (char)(v >> 8);
+	p[1] = (char)v;
+}
+
+static inline void
+PutBigLong(char * p, uint32_t v)
+{
+	p[0] = (char)(v >> 24);
+	p[1] = (char)(v >> 16);
+	p[2] = (char)(v >> 8);
+	p[3] = (char)v;
+}
+
+
 #pragma mark Extracting
 
 Ref
@@ -103,7 +138,7 @@ FExtractWord(RefArg rcvr, RefArg inObj, RefArg inOffset)
 	BoundsCheck(inObj, offset, sizeof(int16_t));
 
 	char * p = BinaryData(inObj);
-	int16_t v = *(int16_t *)(p + offset);
+	int16_t v = GetBigWord(p + offset);
 	return MAKEINT(v);
 }
 
@@ -115,7 +150,7 @@ FExtractLong(RefArg rcvr, RefArg inObj, RefArg inOffset)
 	BoundsCheck(inObj, offset, sizeof(int32_t));
 
 	char * p = BinaryData(inObj);
-	int32_t v = *(int32_t *)(p + offset);
+	int32_t v = (int32_t)GetBigLong(p + offset);
 	uint32_t vMask = (uint32_t)kRefValueMask >> kRefTagBits;
 	if ((v & ~vMask) != 0)
 		ThrowErr(exFrames, kNSErrLongOutOfRange);
@@ -130,7 +165,7 @@ FExtractXLong(RefArg rcvr, RefArg inObj, RefArg inOffset)
 	BoundsCheck(inObj, offset, sizeof(uint32_t));
 
 	char * p = BinaryData(inObj);
-	uint32_t v = *(uint32_t *)(p + offset);
+	uint32_t v = GetBigLong(p + offset);
 	return MAKEINT(v >> 3);
 }
 
@@ -238,7 +273,7 @@ FStuffWord(RefArg rcvr, RefArg inObj, RefArg inOffset, RefArg inData)
 	BoundsWriteCheck(inObj, offset, sizeof(int16_t));
 
 	int16_t v = RINT(inData);
-	*(int16_t *)(BinaryData(inObj) + offset) = v;
+	PutBigWord(BinaryData(inObj) + offset, (uint16_t)v);
 	return NILREF;
 }
 
@@ -249,7 +284,7 @@ FStuffLong(RefArg rcvr, RefArg inObj, RefArg inOffset, RefArg inData)
 	BoundsWriteCheck(inObj, offset, sizeof(int32_t));
 
 	int32_t v = RINT(inData);
-	*(int32_t *)(BinaryData(inObj) + offset) = v;
+	PutBigLong(BinaryData(inObj) + offset, (uint32_t)v);
 	return NILREF;
 }
 

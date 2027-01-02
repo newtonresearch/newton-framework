@@ -7,7 +7,91 @@
 	Written by:	Newton Research Group, 2009.
 */
 
-#if __LP64__
+#if defined(__aarch64__)
+/* ----------------------------------------------------------------
+	Firstly, for protocol dispatch.
+	In the Apple arm64 ABI
+		args are in				x0-x7, then the stack
+		struct return is in	x8
+		return value is in	x0
+	All of those must reach the implementation untouched, so only the
+	intra-procedure-call scratch registers x16, x17 may be used here.
+	The btable holds signed 32-bit offsets from its own address.
+	NB	; starts a comment in this assembler, it does not separate statements.
+---------------------------------------------------------------- */
+
+.macro New
+		stp		x29, x30, [sp, #-16]!	// prolog
+		mov		x29, sp
+		mov		x1, x0					// implementation name is 2nd arg to AllocInstanceByName
+		adr		x0, $0					// interface name is 1st arg
+		bl			__Z19AllocInstanceByNamePKcS0_
+		ldp		x29, x30, [sp], #16
+		cbnz		x0, 1f					// success?
+		ret
+1:												// x0 = instance, replacing impl name; we fall thru to Dispatch
+.endmacro
+
+
+.macro Delete
+		stp		x29, x30, [sp, #-32]!	// prolog
+		mov		x29, sp
+		ldr		x0, [x0, #8]			// x0 -> "real" this
+		str		x0, [sp, #16]			// save instance
+		ldr		x16, [x0, #16]			// x16 -> btable
+		ldrsw		x17, [x16, #($0*4)]	// fetch offset to dispatch fn
+		add		x16, x16, x17
+		blr		x16						// call it
+		ldr		x0, [sp, #16]
+		ldp		x29, x30, [sp], #32
+		b			__Z12FreeInstanceP9CProtocol	// tail call to free mem
+.endmacro
+
+
+.macro Dispatch
+		ldr		x16, [x0, #8]			// x16 -> "real" this
+		ldr		x16, [x16, #16]		// x16 -> btable
+		ldrsw		x17, [x16, #($0*4)]	// fetch offset to dispatch fn
+		add		x16, x16, x17
+		br			x16						// go there
+.endmacro
+
+/* ----------------------------------------------------------------
+	Secondly, for monitors.
+	Should go via kMonitorDispatchSWI and catch return errors.
+	The selector is in w16.
+---------------------------------------------------------------- */
+
+.macro MonitorGlue
+MonCall:											// x0 = this
+		ldr		x17, [x0, #8]			// x17 -> "real" this
+		ldr		x17, [x17, #16]		// x17 -> btable
+		add		x16, x17, w16, uxtw #2
+		ldrsw		x16, [x16, #8]			// fetch offset to dispatch fn
+		add		x16, x17, x16
+		br			x16						// go there
+.endmacro
+
+
+.macro MonDelete
+		stp		x29, x30, [sp, #-32]!	// prolog
+		mov		x29, sp
+		str		x0, [sp, #16]			// save this
+		mov		w16, #$0
+		bl			MonCall
+		ldr		x0, [sp, #16]
+		ldp		x29, x30, [sp], #32
+		b			__ZN9CProtocol14destroyMonitorEv
+.endmacro
+
+
+.macro MonDispatch
+		mov		w16, #$0
+		b			MonCall
+.endmacro
+
+
+#elif __LP64__
 /* ----------------------------------------------------------------
 	Firstly, for protocol dispatch.
 	In LP64 ABI

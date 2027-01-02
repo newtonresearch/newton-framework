@@ -54,6 +54,61 @@ const char *	PrivateClassInfoSignature(const CClassInfo * inClass);
 
 
 /*------------------------------------------------------------------------------
+	C C l a s s I n f o   a c c e s s o r s
+	CClassInfo is relocatable: every field that refers to something else holds
+	an offset, either from the field itself (fXxxDelta) or from the start of the
+	struct (fXxxBranch).
+------------------------------------------------------------------------------*/
+
+static inline const char *
+SelfRelative(const int32_t * inDelta)
+{
+	return (const char *)inDelta + *inDelta;
+}
+
+
+size_t
+PrivateClassInfoSize(const CClassInfo * inClass)
+{
+	typedef size_t (*SizeOfProc)(void);
+	SizeOfProc sizeOfProc = (SizeOfProc)((const char *)inClass + inClass->fSizeofBranch);
+	return sizeOfProc();
+}
+
+
+void
+PrivateClassInfoMakeAt(const CClassInfo * inClass, const void * instance)
+{
+	CProtocol * p = (CProtocol *)instance;
+	p->fRuntime = NULL;
+	p->fRealThis = p;
+	p->fBTable = (int32_t *)SelfRelative(&inClass->fBTableDelta);
+	p->fMonitorId = 0;	// kNoId
+}
+
+
+const char *
+PrivateClassInfoImplementationName(const CClassInfo * inClass)
+{
+	return SelfRelative(&inClass->fNameDelta);
+}
+
+
+const char *
+PrivateClassInfoInterfaceName(const CClassInfo * inClass)
+{
+	return SelfRelative(&inClass->fInterfaceDelta);
+}
+
+
+const char *
+PrivateClassInfoSignature(const CClassInfo * inClass)
+{
+	return SelfRelative(&inClass->fSignatureDelta);
+}
+
+
+/*------------------------------------------------------------------------------
 	C P r o t o c o l
 	Base class for protocols and protocol monitors.
 ------------------------------------------------------------------------------*/
@@ -781,7 +836,7 @@ CClassInfo::destroy(CProtocol * instance) const
 
 CodeProcPtr
 CClassInfo::selector(void) const
-{}
+{ return NULL; }
 
 const char *
 CClassInfo::getCapability(const char * inKey) const

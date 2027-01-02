@@ -373,10 +373,12 @@ x	• The compiler allows the use of \u escape sequences in symbols when surroun
 UniChar
 CCompiler::consumeChar(void)
 {
+	UniChar prevChar = theChar;
 	theChar = stream->getch();
 
-	// update our location in the source -- we can probably do better than this
-	if (theChar == '\r')		// someone, somewhere, translates \n -> \r
+	// update our location in the source
+	// a line ends with \n (Unix), \r (classic Mac OS) or \r\n (DOS); count \r\n once
+	if (theChar == '\r' || (theChar == '\n' && prevChar != '\r'))
 	{
 		++lineNumber;
 		colmNumber = 0;
@@ -436,6 +438,9 @@ CCompiler::consumeToken(void)
 		// ignore whitespace between tokens
 		while (IsWhiteSpace(theChar))
 			consumeChar();
+		// note where this token starts (a comment loops back here)
+		theToken.location.lineNumber = lineNumber;
+		theToken.location.colmNumber = colmNumber;
 
 		switch (theChar)
 		{

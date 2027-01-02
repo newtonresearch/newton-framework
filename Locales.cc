@@ -176,10 +176,9 @@ PositiveNumberProtoStr(void)
 		{
 			str[0] = '^';
 			str[1] = '0';
-			Ustrcpy(str, GetUString(gLocaleStrCache->decimalPoint));	// might have moved after calloc
-			str += dpStrLen;
-			str[2] = '^';
-			str[3] = '1';
+			Ustrcpy(str + 2, GetUString(gLocaleStrCache->decimalPoint));	// might have moved after calloc
+			str[2 + dpStrLen] = '^';
+			str[3 + dpStrLen] = '1';
 		}
 		gPositiveNumProto = str;
 	}
@@ -195,7 +194,7 @@ NegativeNumberProtoStr(void)
 		UniChar *	protoStr = PositiveNumberProtoStr();
 		UniChar *	prefixStr = GetUString(gLocaleStrCache->minusPrefix);
 		UniChar *	suffixStr = GetUString(gLocaleStrCache->minusSuffix);
-		UniChar *	str = (UniChar *)calloc(Ustrlen(protoStr) + Ustrlen(prefixStr) + Ustrlen(suffixStr), sizeof(UniChar));
+		UniChar *	str = (UniChar *)calloc(Ustrlen(protoStr) + Ustrlen(prefixStr) + Ustrlen(suffixStr) + 1, sizeof(UniChar));
 		if (str != NULL)
 		{
 			Ustrcpy(str, prefixStr);
@@ -230,7 +229,7 @@ NegativeIntProtoStr(void)
 		UniChar *	protoStr = PositiveIntProtoStr();
 		UniChar *	prefixStr = GetUString(gLocaleStrCache->minusPrefix);
 		UniChar *	suffixStr = GetUString(gLocaleStrCache->minusSuffix);
-		UniChar *	str = (UniChar *)calloc(Ustrlen(protoStr) + Ustrlen(prefixStr) + Ustrlen(suffixStr), sizeof(UniChar));
+		UniChar *	str = (UniChar *)calloc(Ustrlen(protoStr) + Ustrlen(prefixStr) + Ustrlen(suffixStr) + 1, sizeof(UniChar));
 		if (str != NULL)
 		{
 			Ustrcpy(str, prefixStr);
@@ -563,7 +562,7 @@ NumberString(double inNum, UniChar * outStr, ArrayIndex inStrLen, const char * i
 	*outStr = kEndOfString;
 	if (inNum > DBL_MAX)
 		err = -2;
-	else if (inNum < DBL_MIN)
+	else if (inNum < -DBL_MAX)	// not DBL_MIN, which is the smallest positive number
 		err = -3;
 
 	else

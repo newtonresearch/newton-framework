@@ -1,0 +1,7 @@
+DefGlobalVar('results, []);
+DefGlobalFn('T, func(label, f) begin
+	local r := try call f with () onexception |evt.ex| do {exception: CurrentException().name, error: CurrentException().error, msg: CurrentException().message};
+	AddArraySlot(results, [label, r]);
+end);
+T("numstr", func() [NumberStr(3.25), NumberStr(1234567.5), NumberStr(0.5), NumberStr(-2.5), NumberStr(0.0), NumberStr(7.0), 2.5 & "x"]);
+results
