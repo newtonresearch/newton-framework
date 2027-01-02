@@ -1,0 +1,16 @@
+DefGlobalVar('results, []);
+DefGlobalFn('T, func(label, f) begin
+	local r := try call f with () onexception |evt.ex| do {exception: CurrentException().name, error: CurrentException().error, msg: CurrentException().message};
+	AddArraySlot(results, [label, r]);
+end);
+T("soup", func() begin
+	local s := GetStores()[0];
+	local sp := s:CreateSoupXmit("T:Test", [{structure:'slot, path:'n, type:'int},{structure:'slot, path:'name, type:'string}], nil);
+	for i := 1 to 60 do sp:AddXmit({n: (i*37) mod 61, name: "item" & NumberStr(i), big: Array(20,i), r: i/7}, nil);
+	local c := sp:Query({indexPath:'n, beginKey: 10, endKey: 14});
+	local r := []; local e := c:Entry(); while e do begin AddArraySlot(r,[e.n,e.name,Length(e.big),e.r]); e := c:Next(); end;
+	local q := sp:Query({indexPath:'name}); local e2 := q:Entry(); e2.name := "changed"; EntryChangeXmit(e2,nil);
+	EntryRemoveFromSoupXmit(sp:Query({indexPath:'n}):Entry(),nil);
+	[r, sp:GetName(), Length(sp:GetIndexes()), sp:Query({indexPath:'n}):CountEntries(), sp:Query({indexPath:'name, beginKey:"changed"}):Entry().name]
+end);
+results

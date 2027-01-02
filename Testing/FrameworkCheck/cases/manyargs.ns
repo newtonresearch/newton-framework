@@ -1,0 +1,7 @@
+DefGlobalVar('results, []);
+DefGlobalFn('T, func(label, f) begin
+	local r := try call f with () onexception |evt.ex| do {exception: CurrentException().name, error: CurrentException().error, msg: CurrentException().message};
+	AddArraySlot(results, [label, r]);
+end);
+T("manyargs", func() begin local a := "abcdefgh"; local b := Clone([5,6,7,8]); ArrayMunger(b,1,2,[1,2,3],1,2); StrMunger(a,2,3,"0123456",2,3); [a,b,LSearch([5,6,7],7,0,'|=|,nil),SubStr(a,1,2),Length(a)] end);
+results

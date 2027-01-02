@@ -1,0 +1,7 @@
+DefGlobalVar('results, []);
+DefGlobalFn('T, func(label, f) begin
+	local r := try call f with () onexception |evt.ex| do {exception: CurrentException().name, error: CurrentException().error, msg: CurrentException().message};
+	AddArraySlot(results, [label, r]);
+end);
+T("proto", func() begin local p := {m: func(x) x + k, k:5}; local o := {_proto:p, k:7}; [o:m(1), o.k, HasSlot(o,'m), HasSlot(o,'k), GetVariable(o,'m) <> nil] end);
+results

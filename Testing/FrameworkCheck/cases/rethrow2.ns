@@ -1,0 +1,8 @@
+DefGlobalVar('results, []);
+DefGlobalFn('T, func(label, f) begin
+	local r := try call f with () onexception |evt.ex| do {exception: CurrentException().name, error: CurrentException().error, msg: CurrentException().message};
+	AddArraySlot(results, [label, r]);
+end);
+T("rethrow2", func() begin local out := [];
+ try begin try Throw('|evt.ex.bar;type.ref|,{q:1}) onexception |evt.ex.zzz| do AddArraySlot(out,1) onexception |evt.ex.bar| do begin AddArraySlot(out,2); Rethrow() end; end onexception |evt.ex.bar| do begin AddArraySlot(out, CurrentException()); end; out end);
+results

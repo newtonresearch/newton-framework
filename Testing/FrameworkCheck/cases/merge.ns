@@ -1,0 +1,7 @@
+DefGlobalVar('results, []);
+DefGlobalFn('T, func(label, f) begin
+	local r := try call f with () onexception |evt.ex| do {exception: CurrentException().name, error: CurrentException().error, msg: CurrentException().message};
+	AddArraySlot(results, [label, r]);
+end);
+T("merge", func() begin local f := Clone({a:1}); f.b := {c:[1,2,{d:3}]}; f.b.c[2].d := 4; RemoveSlot(f,'a); DeepClone(f) end);
+results

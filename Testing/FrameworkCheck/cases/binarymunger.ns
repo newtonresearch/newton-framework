@@ -1,0 +1,7 @@
+DefGlobalVar('results, []);
+DefGlobalFn('T, func(label, f) begin
+	local r := try call f with () onexception |evt.ex| do {exception: CurrentException().name, error: CurrentException().error, msg: CurrentException().message};
+	AddArraySlot(results, [label, r]);
+end);
+T("binarymunger", func() begin local a := StuffHex("00112233445566",'x); BinaryMunger(a,1,2,StuffHex("AABBCC",'x),0,nil); [Length(a), ExtractByte(a,1), ExtractLong(a,0), ExtractWord(a,2)] end);
+results

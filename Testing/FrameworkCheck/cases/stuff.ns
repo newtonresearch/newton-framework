@@ -1,0 +1,7 @@
+DefGlobalVar('results, []);
+DefGlobalFn('T, func(label, f) begin
+	local r := try call f with () onexception |evt.ex| do {exception: CurrentException().name, error: CurrentException().error, msg: CurrentException().message};
+	AddArraySlot(results, [label, r]);
+end);
+T("stuff", func() begin local b := MakeBinary(8,'foo); StuffLong(b,0,0x1234567); StuffWord(b,4,0xABCD); StuffByte(b,6,0x7F); [ExtractLong(b,0),ExtractWord(b,4),ExtractByte(b,6),ExtractByte(b,0),ClassOf(b)] end);
+results

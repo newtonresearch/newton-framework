@@ -1,0 +1,39 @@
+DefGlobalVar('results, []);
+DefGlobalFn('T, func(label, f) begin
+	local r := try call f with () onexception |evt.ex| do {exception: CurrentException().name, error: CurrentException().error, msg: CurrentException().message};
+	AddArraySlot(results, [label, r]);
+end);
+T("r0", func() 1.5+2.25);
+T("r1", func() Sqrt(2));
+T("r2", func() Sin(1));
+T("r3", func() Cos(1));
+T("r4", func() Exp(1));
+T("r5", func() Log(10));
+T("r6", func() Pow(2,0.5));
+T("r7", func() Floor(2.7));
+T("r8", func() Ceiling(2.2));
+T("r9", func() RIntToL(2.5));
+T("r10", func() RIntToL(3.5));
+T("r11", func() Real(3));
+T("r12", func() 1/3);
+T("r13", func() 1.0e30);
+T("r14", func() Trunc(-2.7));
+T("r15", func() Fmod(7.5,2.0));
+T("r16", func() Atan2(1,2));
+T("r17", func() LGamma(5.5));
+T("r18", func() Gamma(5.5));
+T("r19", func() Erf(0.5));
+T("r20", func() Hypot(3,4));
+T("r21", func() Remainder(7.0,4.0));
+T("r22", func() Tan(1));
+T("r23", func() Floor(-1.0e12));
+T("r24", func() RIntToL(1.0e12));
+T("r25", func() Sqrt(-1));
+T("r26", func() 1.0/0.0);
+T("r27", func() IsFinite(1.0));
+T("r28", func() FeGetRound());
+T("r29", func() FormattedNumberStr(1234.567,"%.2f"));
+T("r30", func() FormattedNumberStr(-1234567.891,"%.3e"));
+T("r31", func() Random(1,1));
+
+results

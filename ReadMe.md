@@ -9,7 +9,7 @@ Let’s make no bones about it, the source is derived from close inspection of t
 
 
 ## Building
-Open the Newton Xcode project. It builds for macOS Sierra, 64-bit.
+Open the Newton Xcode project. The frameworks build for Intel and Apple Silicon (see [APPLE-SILICON.md](APPLE-SILICON.md)), the MessagePad app for Intel only.
 There are three targets within the project:
 
 * **Framework** builds the Newton.framework used by NCX (Newton Connection).
