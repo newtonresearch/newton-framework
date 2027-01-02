@@ -739,7 +739,8 @@ CFlashBlock::nextObject(ZAddr inAddr, ZAddr * outAddr, bool inAllObjects)
 	}
 
 	// loop until we reach the end of the block
-	while (addr < endOffset())
+	// a header that doesn’t fit would be read from the logs, which aren’t virgin
+	while (addr + sizeof(StoreObjHeader) <= endOffset())
 	{
 		err = readObjectAt(addr, &obj);
 		XCRITICAL(err)
