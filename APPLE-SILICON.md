@@ -1,20 +1,24 @@
-# Newton Framework on Apple Silicon: hand-off
+# Newton Framework on Apple Silicon
 
-Written 1 January 2027, for picking this up on an M4 Mac.
+Written 1 January 2027 as a hand-off from an Intel Mac to an M4, and updated after the first tests on the M4.
 
 ## Where it stands
 
 `Newton.framework` (target `FrameWork`, used by NCX) and `NTK.framework` (target `NTKFrameWork`, used by NTX)
 now build as universal binaries, arm64 and x86_64, in Debug and Release.
 
-**Nothing has run on a real Apple Silicon Mac yet.** The work was done on an Intel Mac. There, the arm64 code
-was run in a CPU emulator (Unicorn), with the C library and CoreFoundation replaced by stand-ins. Start-up,
-the compiler, the interpreter, exceptions, garbage collection, soups and large objects all worked there and
-gave the same results as x86_64.
+**Newton.framework runs natively on an M4**: `Testing/FrameworkCheck` passes all 48 cases, in Debug and Release.
+They cover start-up, the compiler, the interpreter, exceptions, garbage collection, soups and large objects.
+
+The port was written on an Intel Mac, where the arm64 code was run in a CPU emulator (Unicorn), with the C library
+and CoreFoundation replaced by stand-ins. The M4 found one bug that the emulator had missed: `pageIndex` was
+uninitialized in `decompressAndMap` (`OS/ROMDomainManager.cc`), which crashed the Debug build on large objects.
+
+Results for NTK.framework, NCX and NTX on Apple Silicon are not recorded here yet.
 
 The `MessagePad` target is still x86_64 only, see below.
 
-## First steps on the M4
+## Building and checking on Apple Silicon
 
 1. Build and check, Debug first. It is the easier one to debug if something is wrong.
 
@@ -70,11 +74,15 @@ Bugs found on the way, which affected Intel as well:
   variable (`Stores/Cursors.cc`).
 - `NumberStr` of a real gave garbage, and zero and negative reals were refused (`Locales.cc`, `Frames/Strings.cc`).
 - `TrimString` crashed when there was space at the front (`Frames/Strings.cc`).
+- `decompressAndMap` used an uninitialized page index, and a stray semicolon disabled an error check
+  (`OS/ROMDomainManager.cc`).
 - The Mac's serial number is shorter than the code assumes, so part of it was uninitialized (`SerialNumber.cc`).
 
 ## What was checked
 
-All on the final sources, on an Intel Mac with Xcode 26.6:
+On an M4: Newton.framework, Debug and Release, 48 of 48 cases.
+
+On an Intel Mac with Xcode 26.6, before the `decompressAndMap` fix:
 
 - Both frameworks, both architectures, Debug and Release: build.
 - 53 NewtonScript cases on all eight builds (arm64 emulated): same output everywhere. 52 complete; `soup`
@@ -97,7 +105,7 @@ only because the framework lacks that function.
 - `OS/Marshaling.cc:345` has another one-character buffer (only used by MessagePad).
 - The linker warns about the unaligned pointers in the ROM data. That is expected.
 
-## Where to look if it fails on the M4
+## Where to look if something fails on Apple Silicon
 
 - **Only Release fails**: suspect `newton_try`. It is `setjmp`/`longjmp`, so a local variable changed inside the
   block and read in the handler must be `volatile`. arm64 keeps more variables in registers than x86_64 does.
