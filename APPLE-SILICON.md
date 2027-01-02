@@ -14,7 +14,7 @@ The port was written on an Intel Mac, where the arm64 code was run in a CPU emul
 and CoreFoundation replaced by stand-ins. The M4 found one bug that the emulator had missed: `pageIndex` was
 uninitialized in `decompressAndMap` (`OS/ROMDomainManager.cc`), which crashed the Debug build on large objects.
 
-Results for NTK.framework, NCX and NTX on Apple Silicon are not recorded here yet.
+NCX and NTX, and with them NTK.framework, also work natively on the M4.
 
 The `MessagePad` target is still x86_64 only, see below.
 
@@ -34,21 +34,17 @@ The `MessagePad` target is still x86_64 only, see below.
 
 2. Build `NTKFrameWork` the same way. `run.sh` only knows Newton.framework; NTK.framework gets tested through NTX.
 
-3. Build NCX and NTX against the new frameworks. Both bundle a prebuilt copy that is checked in
-   (`Newton-Connection/Newton.framework`, `Newton-Toolkit/NTK.framework`): replace it with the new one, using
-   `ditto` so that the symbolic links survive. Then:
+3. NCX and NTX bundle a prebuilt copy of the framework (`Newton-Connection/Newton.framework`,
+   `Newton-Toolkit/NTK.framework`), and ResMaker another (`ROMData/NTK.framework`). After a change to the framework,
+   replace them with the new build, using `ditto` so that the symbolic links survive.
 
-   - **NCX**: `ARCHS = x86_64` appears 16 times in the project; change to `$(ARCHS_STANDARD)`.
-   - **NTX**: the same, twice.
-   - **Newton-Toolkit/Tools/Makefile**: has `-arch x86_64`.
-   - **`dock-appletalk` in NCX**: cargo builds it for the Mac it runs on, so an M4 gives arm64 only. A universal
-     NCX needs both Rust targets and `lipo`.
+4. The projects build universal binaries in Debug and Release. With `-scheme`, add
+   `-destination generic/platform=macOS`, or `xcodebuild` builds only for the Mac it runs on.
+   `lipo -archs` shows what came out.
 
-   Trial Debug builds of both apps with `ARCHS=arm64` on the command line succeeded without source changes.
-   They have not been run.
-
-4. Try what the emulator could not: NCX docking with a real Newton (serial and network), package install,
-   backup and restore, import and export, sounds; NTX building a package and the Inspector.
+5. `dock-appletalk` in NCX is built by cargo, for the architectures that NCX is built for. That needs the Rust targets
+   `aarch64-apple-darwin` and `x86_64-apple-darwin` (`rustup target add ...`). If one is missing, there is a warning
+   and the helper is built without it.
 
 ## What was changed, and why
 
