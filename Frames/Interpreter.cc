@@ -2923,28 +2923,29 @@ CInterpreter::callCFuncPtr(CFunction cfunc, ArrayIndex numArgs)
 	RefStruct * arg = dataStack.xBase + stackIndex - numArgs;
 
 	// despatch to function with right number of args
+	// must use the function's real type: where the ABI passes variadic args differently (eg Apple arm64) calling it as (RefArg,...) passes garbage
 	switch (numArgs)
 	{
 	case 0:
-		result = cfunc(rcvr);
+		result = ((CFunction0)cfunc)(rcvr);
 		break;
 	case 1:
-		result = cfunc(rcvr, arg);
+		result = ((CFunction1)cfunc)(rcvr, arg[0]);
 		break;
 	case 2:
-		result = cfunc(rcvr, arg, arg+1);
+		result = ((CFunction2)cfunc)(rcvr, arg[0], arg[1]);
 		break;
 	case 3:
-		result = cfunc(rcvr, arg, arg+1, arg+2);
+		result = ((CFunction3)cfunc)(rcvr, arg[0], arg[1], arg[2]);
 		break;
 	case 4:
-		result = cfunc(rcvr, arg, arg+1, arg+2, arg+3);
+		result = ((CFunction4)cfunc)(rcvr, arg[0], arg[1], arg[2], arg[3]);
 		break;
 	case 5:
-		result = cfunc(rcvr, arg, arg+1, arg+2, arg+3, arg+4);
+		result = ((CFunction5)cfunc)(rcvr, arg[0], arg[1], arg[2], arg[3], arg[4]);
 		break;
 	case 6:
-		result = cfunc(rcvr, arg, arg+1, arg+2, arg+3, arg+4, arg+5);
+		result = ((CFunction6)cfunc)(rcvr, arg[0], arg[1], arg[2], arg[3], arg[4], arg[5]);
 		break;
 	default:
 		result = NILREF;	// placate the compiler

@@ -152,6 +152,49 @@ enum TaskRegisters
 	kCopyFromBuf			= 22,
 	kCopySize				= 23
 };
+
+#elif defined(__aarch64__)
+/*	arm64 ABI
+	 0..30	x0..x30	(x29 = frame pointer, x30 = link)
+	31			sp
+	32			pc
+	Task switching (the SWI glue) has not been written for arm64, so only the
+	frameworks, which don't switch tasks, can be built for it.
+*/
+enum TaskRegisters
+{
+	// result
+	kResultReg				=  0,
+	kcTheFrame				= 29,
+	kcTheLink				= 30,
+	kcTheStack				= 31,
+	kcThePC					= 32,
+	kNumOfRegisters		= 38,		// returnParms are in this space too; but they're not actually registers
+
+	kMonMonId				=  0,
+	// MonitorDispatchSWI parameter registers
+	kMonContext				=  0,
+	kMonSelector			=  1,
+	kMonUserRefCon			=  2,
+	kMonThePC				=  3,
+
+	kParm0					=  0,
+	kParm1					=  1,
+	kParm2					=  2,
+
+	kReturnParm1			= 33,
+	kReturnParm2			= 34,
+	kReturnParm3			= 35,
+	kReturnParm4			= 36,
+
+	// Copy registers
+	kCopyToBuf				= 33,
+	kCopyFromBuf			= 34,
+	kCopySize				= 35
+};
+
+#else
+#error "TaskRegisters are not defined for this processor"
 #endif
 
 enum TaskPriorities

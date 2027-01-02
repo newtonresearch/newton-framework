@@ -12,18 +12,25 @@
 #define kFlagsArray  (0x41<<24)
 #define kFlagsFrame  (0x43<<24)
 
+/* statement separator: ; starts a comment in the Apple arm64 assembler */
+#if defined(__aarch64__) && defined(__APPLE__)
+#define SEP %%
+#else
+#define SEP ;
+#endif
+
 #if __LP64__
 /* Refs are 64-bit, object header is long size|flags, quad gcStuff, quad class */
 #define Ref .quad
 #define kHeaderSize 20
 #define ArrayObj(_len,_class) \
-		.long		kHeaderSize + (_len<<3) + kFlagsArray ;\
+		.long		kHeaderSize + (_len<<3) + kFlagsArray SEP \
 		Ref		0, _class
 #define FrameMapObj(_len) \
-		.long		kHeaderSize + ((_len+1)<<3) + kFlagsArray ;\
+		.long		kHeaderSize + ((_len+1)<<3) + kFlagsArray SEP \
 		Ref		0
 #define FrameObj(_len, _map) \
-		.long		kHeaderSize + (_len<<3) + kFlagsFrame ;\
+		.long		kHeaderSize + (_len<<3) + kFlagsFrame SEP \
 		Ref		0, MAKEPTR(_map)
 
 #else
@@ -31,13 +38,13 @@
 #define Ref .long
 #define kHeaderSize 12
 #define ArrayObj(_len,_class) \
-		.long		kHeaderSize + (_len<<2) + kFlagsArray ;\
+		.long		kHeaderSize + (_len<<2) + kFlagsArray SEP \
 		Ref		0, _class
 #define FrameMapObj(_len) \
-		.long		kHeaderSize + ((_len+1)<<2) + kFlagsArray ;\
+		.long		kHeaderSize + ((_len+1)<<2) + kFlagsArray SEP \
 		Ref		0
 #define FrameObj(_len, _map) \
-		.long		kHeaderSize + (_len<<2) + kFlagsFrame ;\
+		.long		kHeaderSize + (_len<<2) + kFlagsFrame SEP \
 		Ref		0, MAKEPTR(_map)
 #endif
 

@@ -8,6 +8,13 @@
 
 #include "Protocols/ProtoMacro.s"
 
+/* C++ mangles the va_list argument according to the platform ABI */
+#if defined(__aarch64__) && defined(__APPLE__)
+#define VPRINT __ZN14POutTranslator6vprintEPKcPc
+#else
+#define VPRINT __ZN14POutTranslator6vprintEPKcP13__va_list_tag
+#endif
+
 /* ---------------------------------------------------------------- */
 
 		.globl	__ZN13PInTranslator4makeEPKc
@@ -47,7 +54,7 @@ __ZN13PInTranslator12produceFrameEi:
 		.globl	__ZN14POutTranslator12consumeFrameERK6RefVarii
 		.globl	__ZN14POutTranslator6promptEi
 		.globl	__ZN14POutTranslator5printEPKcz
-		.globl	__ZN14POutTranslator6vprintEPKcP13__va_list_tag
+		.globl	VPRINT
 		.globl	__ZN14POutTranslator4putcEi
 		.globl	__ZN14POutTranslator5flushEv
 		.globl	__ZN14POutTranslator14enterBreakLoopEi
@@ -77,7 +84,7 @@ __ZN14POutTranslator6promptEi:
 		Dispatch 7
 __ZN14POutTranslator5printEPKcz:
 		Dispatch 8
-__ZN14POutTranslator6vprintEPKcP13__va_list_tag:
+VPRINT:
 		Dispatch 9
 __ZN14POutTranslator4putcEi:
 		Dispatch 10

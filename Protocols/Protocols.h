@@ -130,6 +130,11 @@ inline CProtocol::operator ObjectId()
 #define	PROTOCOL_IMPL_HEADER_MACRO(name) \
 	static size_t sizeOf(void); \
 	static const CClassInfo * classInfo(void);
+#elif defined(__GNUC__)
+/* classInfo() is nothing but inline assembler -- see CLASSINFO_BEGIN -- so the compiler must not add a prolog */
+#define	PROTOCOL_IMPL_HEADER_MACRO(name) \
+	static size_t sizeOf(void); \
+	static const CClassInfo * classInfo(void) __attribute__((naked));
 #else
 #define	PROTOCOL_IMPL_HEADER_MACRO(name) \
 	static size_t sizeOf(void); \
@@ -191,6 +196,7 @@ private:
 	friend void PrivateClassInfoMakeAt(const CClassInfo *, const void * proto);
 	friend const char * PrivateClassInfoInterfaceName(const CClassInfo *);
 	friend const char * PrivateClassInfoImplementationName(const CClassInfo *);
+	friend const char * PrivateClassInfoSignature(const CClassInfo *);
 
 	/*
 	**	Never change these; generated glue depends on this layout,
@@ -205,15 +211,15 @@ private:
 	int32_t			fSignatureDelta;			// SRO to asciz signature
 	int32_t			fBTableDelta;				// SRO to dispatch table
 	int32_t			fEntryProcDelta;			// SRO to monitor entry (valid only for monitors)
-	uint32_t			fSizeofBranch;				// offset to sizeof-code
-	uint32_t			fAllocBranch;				// offset to alloc-code, or zero
-	uint32_t			fFreeBranch;				// offset to OperatorDelete code, or zero
-	uint32_t			fDefaultNewBranch;		// offset to New(void), or MOV PC,LK
-	uint32_t			fDefaultDeleteBranch;	// offset to Delete(void), or MOV PC,LK
+	int32_t			fSizeofBranch;				// offset to sizeof-code
+	int32_t			fAllocBranch;				// offset to alloc-code, or zero
+	int32_t			fFreeBranch;				// offset to OperatorDelete code, or zero
+	int32_t			fDefaultNewBranch;		// offset to New(void), or MOV PC,LK
+	int32_t			fDefaultDeleteBranch;	// offset to Delete(void), or MOV PC,LK
 	uint32_t			fVersion;					// this implementation's version
 	uint32_t			fFlags;						// various flags (see below)
 	int32_t			fReserved2;					// (reserved for future use, zero for now)
-	uint32_t			fSelectorBranch;			// offset to bail-out function (that returns nil now)
+	int32_t			fSelectorBranch;			// offset to bail-out function (that returns nil now)
 #else
 	long				fReserved1;					// (reserved for future use, zero for now)
 	long				fNameDelta;					// SRO (Self-Relative-Offset) to asciz implementation name
@@ -247,15 +253,28 @@ enum
 
 
 /* -------------------------------------------------------------------------------
-	intel assembler glue.
+	assembler glue.
+	The body of every classInfo() function: return the address of the CClassInfo
+	data that follows.  The function must be naked (PROTOCOL_IMPL_HEADER_MACRO
+	sees to that).  Entries 5 and 6 are a function that returns nil.
 ------------------------------------------------------------------------------- */
 
-#if __LP64__
-#define CLASSINFO_BEGIN " leaq 0f(%rip), %rax\n leave\n ret\n .align 2\n0:"
-#define CLASSINFO_END "5: \n6: movl 0, %eax\n ret\n"
+#if defined(__aarch64__)
+#define CLASSINFO_BEGIN " adr x0, 0f\n ret\n .align 2\n0:"
+#define CLASSINFO_END "5: \n6: mov x0, #0\n ret\n"
+#elif __LP64__
+#define CLASSINFO_BEGIN " leaq 0f(%rip), %rax\n ret\n .align 2\n0:"
+#define CLASSINFO_END "5: \n6: movl $0, %eax\n ret\n"
 #else
 #define CLASSINFO_BEGIN " leal 0f, %eax\n ret\n .align 2\n0:"
-#define CLASSINFO_END "5: \n6: movl 0, %eax \n ret\n"
+#define CLASSINFO_END "5: \n6: movl $0, %eax \n ret\n"
+#endif
+
+/* How C++ mangles a va_list argument, for hand-mangled names in dispatch tables. */
+#if defined(__aarch64__) && defined(__APPLE__)
+#define MANGLED_VA_LIST "Pc"
+#else
+#define MANGLED_VA_LIST "P13__va_list_tag"
 #endif
 
 /* -------------------------------------------------------------------------------
