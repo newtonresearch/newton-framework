@@ -1162,7 +1162,7 @@ CNewInternalFlash::getVendorInfo(void)
 
 int
 CNewInternalFlash::getSocketNumber(void)
-{}
+{ return 0; }
 
 ULong
 CNewInternalFlash::vppStatus(void)

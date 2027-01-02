@@ -230,9 +230,10 @@ MakeStringObject(RefArg obj, UniChar * str, ArrayIndex * outLength, ArrayIndex i
 
 	if (length > inMaxLength)
 		length = inMaxLength;
-	if (str && length)
+	if (str)
 	{
-		memmove(str, src, length * sizeof(UniChar));
+		if (length)
+			memmove(str, src, length * sizeof(UniChar));
 		str[length] = kEndOfString;
 	}
 	*outLength = length;
@@ -881,7 +882,8 @@ TrimString(RefArg str)
 		;
 	richStr.deleteRange(0, count);
 
-	richStrEnd = richStr.length() - 1;
+	richStrLen = richStr.length();
+	richStrEnd = richStrLen - 1;
 	for (count = 0; count < richStrLen && IsWhiteSpace(richStr.getChar(richStrEnd - count)); count++)
 		;
 	richStr.deleteRange(richStrLen - count, count);

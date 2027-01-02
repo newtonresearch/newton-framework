@@ -410,9 +410,9 @@ ConvertFromUnicodeFunc_Segmented16(const UniChar * inStr, void * outStr, void * 
 char
 A_CONST_CHAR(UniChar unic)
 {
-	char ch;
-	ConvertFromUnicode(&unic, &ch, 1);
-	return ch;
+	char str[2];	// room for the nul terminator the conversion always adds
+	ConvertFromUnicode(&unic, str, 1);
+	return str[0];
 }
 
 #pragma mark -

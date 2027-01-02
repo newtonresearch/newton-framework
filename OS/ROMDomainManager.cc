@@ -1305,6 +1305,7 @@ CROMDomainManager1K::setPackageId(CStore * inStore, PSSId inObjId, PSSId inPkgId
 		chunk = (PackageChunk *)fPackageTable->elementPtrAt(index);
 		chunk->fPkgId = inPkgId;
 	}
+	return err;
 }
 
 
@@ -1668,7 +1669,7 @@ CROMDomainManager1K::XIPMapInPackageSection(VAddr inAddr)
 
 NewtonErr
 CROMDomainManager1K::XIPAllocatePackageEntry(PackageChunk * outChunk, long*)
-{}
+{ return noErr; }
 
 
 NewtonErr

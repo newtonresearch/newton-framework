@@ -348,10 +348,10 @@ CCursor::buildSoupsInfo(void)
 						KeyToSKey(fBeginKey, fIndexType, &keyData, &keySize, NULL);
 						if (isMultiSlot && (fQuerySpecBits & kQueryBeginExclKey) != 0)
 							keyData.setFlags(keyData.flags() | 0x80);
-						fBeginKeyData = NewPtr(keyData.size());
+						fBeginKeyData = NewPtr(keySize);	// not keyData.size(): numeric keys have no length
 						if (fBeginKeyData == NULL)
 							OutOfMemory();
-						memmove(fBeginKeyData, keyData.data(), keyData.size());
+						memmove(fBeginKeyData, &keyData, keySize);
 						fBeginKey = NILREF;
 					}
 					if ((fQuerySpecBits & kQueryByEndKey) != 0
@@ -361,10 +361,10 @@ CCursor::buildSoupsInfo(void)
 						KeyToSKey(fEndKey, fIndexType, &keyData, &keySize, NULL);
 						if (isMultiSlot && (fQuerySpecBits & kQueryEndKey) != 0)	// sic
 							keyData.setFlags(keyData.flags() | 0x80);
-						fEndKeyData = NewPtr(keyData.size());
+						fEndKeyData = NewPtr(keySize);	// not keyData.size(): numeric keys have no length
 						if (fEndKeyData == NULL)
 							OutOfMemory();
-						memmove(fEndKeyData, keyData.data(), keyData.size());
+						memmove(fEndKeyData, &keyData, keySize);
 						fEndKey = NILREF;
 					}
 				}
@@ -491,7 +491,7 @@ CCursor::exitParking(bool inForward)
 	{
 		if ((fQuerySpecBits & kQueryByEndKey) != 0)
 		{
-			result = fUnionSoupIndex->findPrior((SKey*)fEndTestFn, &fIndexKey, (SKey*)&fEntryId, fIsSecSortOrder, (fQuerySpecBits & kQueryEndExclKey) != 0);
+			result = fUnionSoupIndex->findPrior((SKey*)fEndKeyData, &fIndexKey, (SKey*)&fEntryId, fIsSecSortOrder, (fQuerySpecBits & kQueryEndExclKey) != 0);
 			if (result == 2)
 				return 0;
 			return result;

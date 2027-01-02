@@ -96,7 +96,7 @@ CStdioInputStream::getch(void)
 	if (c == EOF)
 		return EOF;
 
-	UniChar	ch[1];
+	UniChar	ch[2];	// room for the nul terminator the conversion always adds
 	ConvertToUnicode(&c, ch, 1);
 	return ch[0];
 }

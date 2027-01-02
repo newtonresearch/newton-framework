@@ -88,7 +88,7 @@ CSerialNumberROM::getSystemSerialNumber(SerialNumber * outSerialNumber)
 	CFStringRef serNo;
 	CopySerialNumber(&serNo);	// 12 alphanumeric chars
 
-	char str[kSerialNumberBufferLength];
+	char str[kSerialNumberBufferLength] = { 0 };	// we use 16 chars but a Mac's serial number has only 10 or 12
 	if (CFStringGetCString(serNo, str, kSerialNumberBufferLength, kCFStringEncodingASCII))
 	{
 		fIndex = 0;
